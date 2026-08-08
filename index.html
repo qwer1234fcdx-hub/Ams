@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>دردشة القرية · P2P + TURN</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        :root {
+            --bg: #0b1120;
+            --card: #1a2332;
+            --primary: #818cf8;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --bubble-me: #4f46e5;
+            --bubble-other: #2d3a52;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        header {
+            background: var(--card);
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a3a4e;
+            flex-shrink: 0;
+        }
+        .brand {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .brand span {
+            background: var(--primary);
+            padding: 2px 10px;
+            border-radius: 40px;
+            font-size: 0.65rem;
+            color: #0b1120;
+        }
+        #status-badge {
+            background: #b91c1c;
+            padding: 5px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        #status-badge.online {
+            background: #15803d;
+            box-shadow: 0 0 16px #22c55e70;
+        }
+        #status-badge.relay {
+            background: #b45309;
+            box-shadow: 0 0 16px #f59e0b70;
+        }
+        #setup-screen {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            overflow-y: auto;
+            background: radial-gradient(circle at 20% 30%, #121c2b, #070e18);
+        }
+        .card {
+            background: var(--card);
+            padding: 28px 22px;
+            border-radius: 22px;
+            max-width: 480px;
+            width: 100%;
+            border: 1px solid #2e4057;
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,0.7);
+        }
+        .card h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #d1dcec;
+        }
+        textarea, input {
+            width: 100%;
+            padding: 14px 16px;
+            background: #0e1727;
+            border: 1px solid #2f4057;
+            border-radius: 18px;
+            color: #f0f4fe;
+            font-size: 0.9rem;
+            resize: vertical;
+            transition: 0.15s;
+            margin-top: 6px;
+        }
+        textarea:focus, input:focus {
+            border-color: var(--primary);
+            outline: 2px solid #4f46e560;
+        }
+        button {
+            background: var(--primary);
+            border: none;
+            padding: 14px 18px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #0b1120;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 6px 18px #4f46e550;
+            width: 100%;
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover {
+            transform: scale(0.98);
+            background: #a5b4fc;
+        }
+        button.secondary {
+            background: #2a3a4e;
+            box-shadow: none;
+            color: #d1dcec;
+        }
+        button.secondary:hover {
+            background: #3d506a;
+        }
+        button.green {
+            background: #059669;
+            box-shadow: 0 6px 18px #05966960;
+        }
+        button.green:hover {
+            background: #10b981;
+        }
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 22px 0 18px;
+            color: var(--muted);
+            font-size: 0.8rem;
+            gap: 12px;
+        }
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #2f4057;
+        }
+        #chat-screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+            background: radial-gradient(circle at 20% 30%, #121c2b, #070e18);
+        }
+        #messages-container {
+            flex: 1;
+            padding: 18px 14px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth;
+        }
+        .message {
+            max-width: 82%;
+            padding: 12px 18px;
+            border-radius: 22px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            word-break: break-word;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity:0; transform:translateY(6px); }
+            to { opacity:1; transform:translateY(0); }
+        }
+        .message.me {
+            background: var(--bubble-me);
+            align-self: flex-end;
+            border-bottom-left-radius: 6px;
+            background: linear-gradient(145deg, #6366f1, #4f46e5);
+        }
+        .message.other {
+            background: var(--bubble-other);
+            align-self: flex-start;
+            border-bottom-right-radius: 6px;
+            border: 1px solid #3f556d;
+        }
+        .message .time {
+            font-size: 0.6rem;
+            opacity: 0.7;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .typing-indicator {
+            align-self: flex-start;
+            background: var(--bubble-other);
+            padding: 10px 18px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            color: var(--muted);
+            border: 1px solid #3f556d;
+            display: none;
+            gap: 4px;
+        }
+        .typing-indicator span {
+            animation: pulse 1.2s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes pulse {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+        #input-area {
+            background: var(--card);
+            padding: 14px 16px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #2a3a4e;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        #input-area input {
+            margin-top: 0;
+            flex: 1;
+            padding: 14px 18px;
+            border-radius: 40px;
+            background: #0e1727;
+        }
+        #input-area button {
+            width: auto;
+            margin-top: 0;
+            padding: 12px 24px;
+            border-radius: 40px;
+        }
+        #connection-info {
+            font-size: 0.65rem;
+            color: var(--muted);
+            padding: 4px 16px 8px;
+            text-align: center;
+            background: var(--card);
+            border-top: 1px solid #1f2d3f;
+        }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            padding: 10px 24px;
+            border-radius: 40px;
+            border: 1px solid #475569;
+            font-size: 0.85rem;
+            display: none;
+            z-index: 999;
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            max-width: 90%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">🏕️ دردشة القرية <span>P2P+TURN</span></div>
+        <div id="status-badge">⚫ غير متصل</div>
+    </header>
+
+    <div id="setup-screen">
+        <div class="card">
+            <h3>📡 إنشاء غرفة جديدة</h3>
+            <button onclick="createRoom()" class="green">🚀 إنشاء الغرفة</button>
+            <textarea id="my-offer" rows="3" placeholder="الرابط المشفر سيظهر هنا..." readonly></textarea>
+            <button onclick="copyOffer()" class="secondary">📋 نسخ الرابط</button>
+
+            <div class="divider"><span>أو</span></div>
+
+            <h3>🔗 الانضمام لصديق</h3>
+            <textarea id="friend-offer" rows="3" placeholder="الصق الرابط المشفر من صديقك..."></textarea>
+            <button onclick="joinRoom()" class="green">👥 انضمام للغرفة</button>
+        </div>
+    </div>
+
+    <div id="chat-screen">
+        <div id="messages-container">
+            <div class="typing-indicator" id="typing-indicator">
+                <span>●</span><span>●</span><span>●</span> يكتب...
+            </div>
+        </div>
+        <div id="input-area">
+            <input type="text" id="message-input" placeholder="اكتب رسالتك..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">📨 إرسال</button>
+        </div>
+        <div id="connection-info">🔄 جاري الاتصال...</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let peerConnection;
+        let dataChannel;
+        let isTyping = false;
+        let typingTimeout;
+
+        const servers = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun2.l.google.com:19302' },
+                {
+                    urls: 'turn:openrelay.metered.ca:80',
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
+                },
+                {
+                    urls: 'turn:openrelay.metered.ca:443',
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
+                },
+                {
+                    urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
+                }
+            ],
+            iceCandidatePoolSize: 10
+        };
+
+        const setupScreen = document.getElementById('setup-screen');
+        const chatScreen = document.getElementById('chat-screen');
+        const statusBadge = document.getElementById('status-badge');
+        const myOfferInput = document.getElementById('my-offer');
+        const friendOfferInput = document.getElementById('friend-offer');
+        const messagesContainer = document.getElementById('messages-container');
+        const messageInput = document.getElementById('message-input');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const connectionInfo = document.getElementById('connection-info');
+        const toast = document.getElementById('toast');
+
+        function showToast(msg, duration = 3000) {
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            clearTimeout(toast._hide);
+            toast._hide = setTimeout(() => { toast.style.display = 'none'; }, duration);
+        }
+
+        function updateStatus(text, type = 'offline') {
+            statusBadge.textContent = text;
+            statusBadge.className = '';
+            if (type === 'online') statusBadge.classList.add('online');
+            else if (type === 'relay') statusBadge.classList.add('relay');
+        }
+
+        function encodeOffer(desc) {
+            const json = JSON.stringify(desc);
+            const encoded = btoa(unescape(encodeURIComponent(json)));
+            return encoded;
+        }
+
+        function decodeOffer(encoded) {
+            const json = decodeURIComponent(escape(atob(encoded)));
+            return JSON.parse(json);
+        }
+
+        function createRoom() {
+            if (peerConnection) {
+                peerConnection.close();
+            }
+            peerConnection = new RTCPeerConnection(servers);
+
+            dataChannel = peerConnection.createDataChannel("chat");
+            setupDataChannel();
+
+            peerConnection.onicecandidate = event => {
+                if (event.candidate === null) {
+                    const encoded = encodeOffer(peerConnection.localDescription);
+                    myOfferInput.value = encoded;
+                    showToast('✅ تم إنشاء الرابط! انسخه وأرسله لصديقك', 4000);
+                }
+            };
+
+            peerConnection.oniceconnectionstatechange = () => {
+                const state = peerConnection.iceConnectionState;
+                if (state === 'connected' || state === 'completed') {
+                    const isRelay = peerConnection.localDescription?.sdp?.includes('relay');
+                    if (isRelay) {
+                        updateStatus('📡 عبر TURN (شبكة ضعيفة)', 'relay');
+                        connectionInfo.textContent = '📡 الاتصال عبر TURN (وسيط) - مناسب للشبكات الضعيفة';
+                    } else {
+                        updateStatus('✅ مباشر (P2P)', 'online');
+                        connectionInfo.textContent = '⚡ اتصال مباشر (P2P) - سرعة عالية';
+                    }
+                } else if (state === 'failed') {
+                    updateStatus('❌ فشل الاتصال');
+                    connectionInfo.textContent = '❌ فشل الاتصال - حاول مرة أخرى';
+                    showToast('❌ فشل الاتصال! جرب إعادة إنشاء الغرفة', 4000);
+                }
+            };
+
+            peerConnection.createOffer()
+                .then(offer => peerConnection.setLocalDescription(offer))
+                .catch(err => {
+                    showToast('❌ خطأ: ' + err.message, 4000);
+                });
+
+            updateStatus('⏳ جاري إنشاء الغرفة...');
+            connectionInfo.textContent = '⏳ جاري تجهيز الرابط...';
+        }
+
+        function joinRoom() {
+            const code = friendOfferInput.value.trim();
+            if (!code) {
+                showToast('⚠️ الرجاء لصق الرابط أولاً!', 3000);
+                return;
+            }
+
+            if (peerConnection) {
+                peerConnection.close();
+            }
+            peerConnection = new RTCPeerConnection(servers);
+
+            peerConnection.ondatachannel = event => {
+                dataChannel = event.channel;
+                setupDataChannel();
+            };
+
+            peerConnection.onicecandidate = event => {
+                if (event.candidate === null) {
+                    const encoded = encodeOffer(peerConnection.localDescription);
+                    myOfferInput.value = encoded;
+                }
+            };
+
+            peerConnection.oniceconnectionstatechange = () => {
+                const state = peerConnection.iceConnectionState;
+                if (state === 'connected' || state === 'completed') {
+                    const isRelay = peerConnection.localDescription?.sdp?.includes('relay');
+                    if (isRelay) {
+                        updateStatus('📡 عبر TURN (شبكة ضعيفة)', 'relay');
+                        connectionInfo.textContent = '📡 الاتصال عبر TURN (وسيط) - مناسب للشبكات الضعيفة';
+                    } else {
+                        updateStatus('✅ مباشر (P2P)', 'online');
+                        connectionInfo.textContent = '⚡ اتصال مباشر (P2P) - سرعة عالية';
+                    }
+                } else if (state === 'failed') {
+                    updateStatus('❌ فشل الاتصال');
+                    connectionInfo.textContent = '❌ فشل الاتصال - حاول مرة أخرى';
+                    showToast('❌ فشل الاتصال! تأكد من الرابط', 4000);
+                }
+            };
+
+            try {
+                const offerDesc = decodeOffer(code);
+                peerConnection.setRemoteDescription(new RTCSessionDescription(offerDesc))
+                    .then(() => peerConnection.createAnswer())
+                    .then(answer => peerConnection.setLocalDescription(answer))
+                    .catch(err => {
+                        showToast('❌ خطأ في الرابط: ' + err.message, 4000);
+                    });
+
+                updateStatus('⏳ جاري الاتصال...');
+                connectionInfo.textContent = '⏳ جاري الاتصال بالصديق...';
+                showToast('🔄 جاري الاتصال بالصديق...', 3000);
+            } catch (e) {
+                showToast('❌ الرابط غير صالح! تأكد من نسخه كاملاً', 4000);
+            }
+        }
+
+        function setupDataChannel() {
+            dataChannel.onopen = () => {
+                updateStatus('✅ متصل', 'online');
+                setupScreen.style.display = 'none';
+                chatScreen.style.display = 'flex';
+                connectionInfo.textContent = '⚡ اتصال مباشر (P2P) - سرعة عالية';
+                showToast('🎉 تم الاتصال! ابدأ بالدردشة', 3000);
+                appendMessage('🌟 تم الاتصال! مرحباً بك في دردشة القرية', 'other');
+            };
+
+            dataChannel.onclose = () => {
+                updateStatus('❌ انقطع الاتصال');
+                connectionInfo.textContent = '❌ انقطع الاتصال - جاري إعادة المحاولة...';
+                showToast('⚠️ انقطع الاتصال! جاري إعادة المحاولة...', 4000);
+                setTimeout(() => {
+                    if (peerConnection) {
+                        peerConnection.restartIce();
+                    }
+                }, 3000);
+            };
+
+            dataChannel.onmessage = event => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'typing') {
+                    typingIndicator.style.display = 'flex';
+                    clearTimeout(typingTimeout);
+                    typingTimeout = setTimeout(() => {
+                        typingIndicator.style.display = 'none';
+                    }, 2000);
+                } else if (data.type === 'message') {
+                    typingIndicator.style.display = 'none';
+                    appendMessage(data.text, 'other', data.id);
+                }
+            };
+        }
+
+        function copyOffer() {
+            const code = myOfferInput.value;
+            if (!code) {
+                showToast('⚠️ أنشئ الغرفة أولاً!', 3000);
+                return;
+            }
+            navigator.clipboard.writeText(code).then(() => {
+                showToast('✅ تم نسخ الرابط! أرسله لصديقك', 3000);
+            }).catch(() => {
+                myOfferInput.select();
+                document.execCommand('copy');
+                showToast('✅ تم نسخ الرابط!', 3000);
+            });
+        }
+
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            if (dataChannel && dataChannel.readyState === 'open') {
+                const msgId = Date.now().toString(36);
+                const msgData = { type: 'message', text, id: msgId };
+                dataChannel.send(JSON.stringify(msgData));
+                appendMessage(text, 'me', msgId);
+                messageInput.value = '';
+                if (isTyping) {
+                    isTyping = false;
+                    const stopTyping = { type: 'typing' };
+                    dataChannel.send(JSON.stringify(stopTyping));
+                }
+            } else {
+                showToast('❌ الاتصال غير جاهز!', 3000);
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            } else {
+                if (dataChannel && dataChannel.readyState === 'open' && !isTyping) {
+                    isTyping = true;
+                    const typingData = { type: 'typing' };
+                    dataChannel.send(JSON.stringify(typingData));
+                    clearTimeout(typingTimeout);
+                    typingTimeout = setTimeout(() => {
+                        isTyping = false;
+                    }, 2000);
+                }
+            }
+        }
+
+        function appendMessage(text, sender, id) {
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('message', sender);
+            const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const checkMark = sender === 'me' ? ' ✓' : '';
+            msgDiv.innerHTML = `
+                <div>${escapeHTML(text)}</div>
+                <div class="time">${timeNow}${checkMark}</div>
+            `;
+            messagesContainer.appendChild(msgDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g,
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        window.addEventListener('load', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const code = urlParams.get('code');
+            if (code) {
+                friendOfferInput.value = code;
+                showToast('🔗 تم اكتشاف رابط! اضغط "انضمام للغرفة"', 4000);
+            }
+        });
+    </script>
+</body>
+</html>
