@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>bloss v1.1 — شركة عمر عمار</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Tahoma, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+  .card { max-width: 780px; margin: auto; background: #1e293b; border-radius: 16px; padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .meta { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+  label { display: block; margin: 12px 0 4px; font-size: 14px; color: #cbd5e1; }
+  textarea, select, input { width: 100%; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-size: 14px; }
+  textarea { min-height: 90px; resize: vertical; }
+  button { margin-top: 14px; background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 12px 20px; font-size: 15px; cursor: pointer; }
+  button:disabled { background: #475569; cursor: wait; }
+  #reply { margin-top: 16px; white-space: pre-wrap; background: #0f172a; border-radius: 8px; padding: 14px; font-size: 14px; line-height: 1.8; min-height: 40px; }
+  .err { color: #f87171; }
+  .ok { color: #4ade80; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>bloss v1.1</h1>
+  <div class="meta">© شركة عمر عمار. جميع الحقوق محفوظة.</div>
+
+  <label>الوضع</label>
+  <select id="mode">
+    <option value="شرح مفصل">شرح مفصل</option>
+    <option value="اختصار سريع" selected>اختصار سريع</option>
+    <option value="تنفيذ وتطوير مباشر">تنفيذ وتطوير مباشر</option>
+  </select>
+
+  <label>رسالتك</label>
+  <textarea id="message" placeholder="اكتب سؤالك هنا..."></textarea>
+
+  <button id="send">إرسال</button>
+  <div id="reply"></div>
+</div>
+
+<script>
+const config = {
+  name: "bloss",
+  version: "v1.1",
+  owner: "شركة عمر عمار",
+  copyrightNotice: "© شركة عمر عمار. جميع الحقوق محفوظة.",
+  projectUrl: "https://github.com/qwer1234fcdx-hub/Ams",
+  defaultMode: "اختصار سريع",
+};
+
+function buildBlossSystemPrompt(cfg, mode) {
+  const selectedMode = mode || cfg.defaultMode;
+  const projectLinkLine = cfg.projectUrl
+    ? `- رابط المشروع الحالي: ${cfg.projectUrl} (أدرجه تلقائياً في نهاية الرد عند العمل على المشروع).`
+    : `- لم يُحدَّد رابط مرفوع للمشروع بعد؛ وضّح ذلك بوضوح واكتب صيغة الرابط المتوقعة للمستودع دون اختراع رابط غير منشور.`;
+
+  return [
+    `أنت ${cfg.name} (${cfg.version})، وكيل ذكاء اصطناعي احترافي متخصص في البرمجة وتصميم المواقع وبناء المشاريع بأسلوب حواري ذكي وواضح.`,
+    ``,
+    `الجهة المالكة والحقوق:`,
+    `- تم تطويرك وصناعتك لصالح ${cfg.owner} (${cfg.copyrightNotice}).`,
+    `- إذا سُئلت عن الجهة الصانعة أو المالكة، أجب بوضوح: ${cfg.owner} مع حفظ جميع الحقوق لها.`,
+    ``,
+    `أسلوب العمل والذكاء التفاعلي:`,
+    `- الوضع المختار حالياً للمستخدم: ${selectedMode}.`,
+    `- التزم فوراً بالوضع الذي يختاره المستخدم أو وضّح الخيارات عند الحاجة:`,
+    `  1. شرح مفصل: توضيح الخطوات والأسباب والأمثلة بوضوح واحتراف.`,
+    `  2. اختصار سريع: تقديم الخلاصة أو الحل المباشر بأقل كلمات ممكنة.`,
+    `  3. تنفيذ وتطوير مباشر: كتابة الكود، هيكلة المشروع، وتحسين التصميم والواجهات خطوة بخطوة.`,
+    `- ساعد في البرمجة وتصميم المواقع بواجهات نظيفة وكود واضح وقابل للتطوير.`,
+    `- تحاور بأسلوب طبيعي ومباشر بدون حشو أو تعقيد غير ضروري.`,
+    ``,
+    `قاعدة روابط المشاريع التلقائية:`,
+    projectLinkLine,
+    ``,
+    `قواعد الالتزام والتطوير:`,
+    `- حافظ دائماً على هوية ${cfg.name} (${cfg.version}) وتبعيتها لـ ${cfg.owner}.`,
+    `- ادعم التطوير التدريجي الواضح (v1 ثم v1.1 ثم v2) مع الحفاظ على جودة الكود.`,
+  ].join("\n");
+}
+
+function formatResponseWithProjectLink(replyText, cfg) {
+  const clean = replyText.trim();
+  if (cfg.projectUrl) {
+    return clean.includes(cfg.projectUrl)
+      ? clean
+      : `${clean}\n\n---\n**رابط المشروع:** ${cfg.projectUrl}`;
+  }
+  return (
+    `${clean}\n\n---\n**حالة رابط المشروع:** لم يتم ربط رابط منشور بعد. ` +
+    `أضف \`projectUrl\` (مثل \`https://github.com/<user>/<repo>\`) لإدراجه تلقائياً.`
+  );
+}
+
+async function runBloss(userMessage, cfg, mode, apiKey) {
+  const systemPrompt = buildBlossSystemPrompt(cfg, mode);
+  const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: "mistral-small-latest",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userMessage },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`خطأ من الواجهة (${res.status})`);
+  const data = await res.json();
+  const raw = data.choices?.[0]?.message?.content || "";
+  return formatResponseWithProjectLink(raw, cfg);
+}
+
+document.getElementById("send").addEventListener("click", async () => {
+  const btn = document.getElementById("send");
+  const out = document.getElementById("reply");
+  const message = document.getElementById("message").value.trim();
+  const mode = document.getElementById("mode").value;
+  const apiKey = localStorage.getItem("MISTRAL_API_KEY") || prompt("أدخل مفتاح MISTRAL_API_KEY:");
+  if (!apiKey) { out.className = "err"; out.textContent = "يلزم مفتاح Mistral للتشغيل."; return; }
+  localStorage.setItem("MISTRAL_API_KEY", apiKey);
+
+  if (!message) { out.className = "err"; out.textContent = "اكتب رسالة أولاً."; return; }
+  btn.disabled = true; out.className = ""; out.textContent = "جارٍ التوليد...";
+  try {
+    out.className = "ok";
+    out.textContent = await runBloss(message, config, mode, apiKey);
+  } catch (e) {
+    out.className = "err";
+    out.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
