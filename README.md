@@ -28,3 +28,15 @@ python main.py
 ```
 
 The script sends a single request to `mistral-small-latest` and prints the assistant's reply.
+
+## bloss v1.1 agent core
+
+The blossom agent identity card lives in `BLOSS_PROMPT.md`. Its programmatic core (system-prompt builder, project-link rule, and a unified model-adapter interface) ships in two languages:
+
+| File | Language | Run |
+|------|----------|-----|
+| `bloss.py` | Python (official `mistralai` SDK) | `python bloss.py` |
+| `bloss.js` | JavaScript / Node (official `@mistralai/mistralai` SDK) | `npm install` then `npm run bloss` |
+
+Both read `MISTRAL_API_KEY` from the environment, use `mistral-small-latest` by default, and print the built system prompt when the key is not set. Pass any other adapter implementing `ModelAdapter` to `run_bloss` / `runBloss` to use a different provider.
+
